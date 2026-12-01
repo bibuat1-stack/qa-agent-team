@@ -14,6 +14,7 @@
 | `bin/browser_defaults.py` | `/workspace/qa/bin/browser_defaults.py` |
 | `bin/open_direct_headed.py` | `/workspace/qa/bin/open_direct_headed.py` |
 | `bin/README-browser.md` | `/workspace/qa/bin/README-browser.md` |
+| `bin/ensure-tune-tools.sh` | `/workspace/qa/bin/ensure-tune-tools.sh` |
 
 拷贝示例（在仓库根目录执行，不跑 apt，也不调用 `bootstrap_bot_computer.sh`）：
 
@@ -27,11 +28,17 @@ install -m 0755 tools/cloud-computer/bin/report_common.py /workspace/qa/bin/repo
 install -m 0755 tools/cloud-computer/bin/browser_defaults.py /workspace/qa/bin/browser_defaults.py
 install -m 0755 tools/cloud-computer/bin/open_direct_headed.py /workspace/qa/bin/open_direct_headed.py
 install -m 0644 tools/cloud-computer/bin/README-browser.md /workspace/qa/bin/README-browser.md
+# ensure-tune-tools.sh 只在运行位置还没有时拷贝，不覆盖已有本机脚本
+if [ ! -e /workspace/qa/bin/ensure-tune-tools.sh ]; then
+  install -m 0755 tools/cloud-computer/bin/ensure-tune-tools.sh /workspace/qa/bin/ensure-tune-tools.sh
+fi
 ```
 
 `bin/browser_defaults.py`、`bin/open_direct_headed.py` 和 `bin/README-browser.md` 是浏览器默认脚本的仓库副本。现网仍运行 `/workspace/qa/bin/` 里的同名文件。UI 回归默认无头；有头窗口默认 1920×1200。不要改平台桌面 Chrome，也不要改 8791。不要把测号或代理密码写进这些文件。用法见 `bin/README-browser.md`。
 
 `qa-ready.sh` 缺 pytest 才安装仓库依赖，缺 Chromium 只执行 `playwright install chromium`（不加 `--with-deps`）。另外检查 pyotp、playwright-cli 和 agent-browser；后两个装到 `~/.local`，不需要 root。`/workspace/qa/bin` 会放进当前进程的 PATH，并在 `~/.bashrc` 里留一行。安装失败只把最后 30 行写入 `/workspace/qa/runs/bootstrap-error.log`，然后继续。
+
+`bin/ensure-tune-tools.sh` 只补已在云电脑装好的 4 样调优工具，缺了才装：mitmproxy2swagger 0.15.0、pixelmatch 0.4.0（另需 Pillow）、webhook-tester 2.3.0、rtk-oss 1.3.0（只装开源版）。`qa-ready.sh` 在运行位置还没有这份脚本、且仓库里已有时才拷过去，不覆盖已有本机脚本；然后用 `run_or_log` 执行，失败记日志后继续，不拦开工。不装 Gitleaks，不装默认的 `rtk`（带 BUSL），不启动 webhook-tester，不执行 `rtk init`。使用限制见 `grokbot/skills/tune-tool-limits/SKILL.md`。
 
 默认不跑体检。`--health` 才运行 `box_health.py`，`--clean` 才带清理；体检失败不改变 `qa-ready.sh` 的退出码。
 

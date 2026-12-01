@@ -9,6 +9,9 @@
 #   "$VENV/bin/pip" install pyotp
 #   npm install -g --prefix "$HOME/.local" @playwright/cli@latest
 #   npm install -g --prefix "$HOME/.local" agent-browser
+#   "$QA_ROOT/bin/ensure-tune-tools.sh"
+#     本机还没有该脚本、且仓库里已有时，先拷到运行位置，不覆盖已有本机脚本。
+#     由它缺了才装调优 4 样工具。不装 Gitleaks，不装默认 rtk，不启动 webhook-tester，不执行 rtk init。
 set -euo pipefail
 
 QA_ROOT="${QA_ROOT:-/workspace/qa}"
@@ -55,6 +58,7 @@ usage() {
   cat <<'EOF'
 用法: qa-ready.sh [--health] [--clean]
 检查 pytest、Chromium、pyotp、playwright-cli、agent-browser，并把 /workspace/qa/bin 放进 PATH。
+本机还没有 ensure-tune-tools.sh 且仓库里有时，先拷到 /workspace/qa/bin（不覆盖已有脚本），再执行它补调优工具。失败只记日志。
 不跑 apt。缺 pytest 才安装仓库 requirements；缺 Chromium 只执行 playwright install chromium。
 --health  额外运行 box_health.py（不加 --clean）。失败不影响退出码。
 --clean   额外运行 box_health.py --clean。失败不影响退出码。
@@ -116,6 +120,17 @@ if ! command -v agent-browser >/dev/null 2>&1; then
   else
     echo "qa-ready: npm missing, skip agent-browser" >> "$LOG"
   fi
+fi
+
+# 调优专项 4 样工具：缺了再补。失败记日志后继续，不拦开工。
+# 不装 Gitleaks，不启动 webhook-tester，不执行 rtk init，不装默认的 rtk。
+ENSURE="${QA_ROOT}/bin/ensure-tune-tools.sh"
+REPO_ENSURE="${REPO_DIR}/tools/cloud-computer/bin/ensure-tune-tools.sh"
+if [ ! -e "$ENSURE" ] && [ -f "$REPO_ENSURE" ]; then
+  run_or_log install -m 0755 "$REPO_ENSURE" "$ENSURE"
+fi
+if [ -x "$ENSURE" ]; then
+  run_or_log "$ENSURE"
 fi
 
 if [ "$RUN_HEALTH" -eq 1 ] && [ -f "$QA_ROOT/bin/box_health.py" ]; then
