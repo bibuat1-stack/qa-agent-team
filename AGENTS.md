@@ -47,6 +47,7 @@ reports/                  报告输出（Allure 结果、HTML、JUnit、Playwrig
 logs/                     日志输出，不提交
 tools/
   ask_cursor.py           升级闸门：同一案例持续推进（prepare / followup / record / status / api），脱敏、每日额度、生成 brief.md
+  sanitize_har.py         脱敏 HAR。敏感值换成 ***。未脱敏 HAR 不进仓库
   bootstrap_bot_computer.sh  在 Bot 云电脑上克隆或更新仓库，安装依赖和 Chromium
   cloud-computer/         云电脑共用脚本备份：qa-ready.sh、bin/box_health.py、bin/html_report.py、bin/browser_defaults.py、bin/open_direct_headed.py、bin/README-browser.md。拷到 /workspace/qa/ 使用；不跑 apt，CI 不执行。UI 回归默认无头，有头默认 1920×1200；不要改平台桌面 Chrome / 8791
 grokbot/                  接手说明、角色花名册、工作台映射正本、共用技能备份；业务记忆点仍在各项目 Notion
@@ -73,6 +74,28 @@ requirements.txt          Python 依赖
 7. 测试数据放在 `data/`，用 `common.utils.load_data()` 或 `api_data` fixture 读取；会创建数据的用例用 `unique_name()` 生成唯一名称。
 8. 日志和断言信息会自动脱敏。不要用 `print` 或日志输出令牌、Cookie 或完整的认证头。测试账密不再和令牌绑成同一条禁写。
 9. 能复用的操作或测试用例都要写成复用脚本，脚本要边测边改。
+
+## HAR 转接口目录
+
+新需求第一次先走 UI。后面能走接口就走接口，改完仍要复核页面。录 HAR 只为整理接口清单，可选，不强制。不要把现有页面脚本改成每次都录，也不要改成接口回放，业务断言照旧。
+
+工具是 [har-to-openapi](https://github.com/jonluca/har-to-openapi)（MIT）。用 npx 现取，不写进 `package.json` 或 `requirements.txt`。先确认本机 `node -v` 是 22.19 或更高。先脱敏，再转换。这个工具会把抓到的示例写进清单，未脱敏的令牌会进示例。它自带的 redact 不能代替 `tools/sanitize_har.py`。`--include-domains` 只写业务域名，逗号分隔，精确到主机名，不带协议、路径或通配符。统计、CDN 和第三方域名不要放进去。正式测试结论仍须当轮打真实接口，不能拿 HAR 回放或生成的清单当通过。
+
+```bash
+python tools/sanitize_har.py 原始.har -o 脱敏.har
+npx --yes har-to-openapi 脱敏.har --include-domains 业务域名 --output openapi.yaml
+```
+
+仓库里没有 `sanitize_evidence.py`。HAR 脱敏就是 `tools/sanitize_har.py`，规则与 `common.utils` 相同，敏感值换成 `***`。清掉 Authorization、Cookie、Set-Cookie、token、session、password、api key，以及全部 Cookie 值（登录态）。保留请求方法、业务路径和非敏感字段形状。未脱敏的 HAR 不得进仓库（`.gitignore` 忽略 `*.har`）。本机临时目录可以留原始 HAR，不要提交。
+
+可选录制在 `tools/cloud-computer/bin/browser_defaults.py`。不传 `record_har_path` 就不录：
+
+```python
+context = browser.new_context(**context_kwargs())
+context = browser.new_context(**context_kwargs(record_har_path="reports/session.har"))
+```
+
+关闭上下文后 Playwright 才把 HAR 写完。先跑上面的脱敏命令，再转换。
 
 ## 运行测试
 

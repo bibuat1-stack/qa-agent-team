@@ -19,7 +19,7 @@ description: 读本项目 Playwright HTML report、trace、截图或失败日志
 1. HTML report（`playwright-report/index.html` 或项目约定路径）
 2. `test-results/**/trace.zip`（`npx playwright show-trace` 或解压读）
 3. 失败截图与 error-context.md
-4. 接口监听摘要 / HAR（已脱敏）
+4. 接口监听摘要 / HAR（已脱敏）。未脱敏 HAR 不进仓库。清单转换见 automation-regression「HAR 转接口目录」：Node 22.19 或更高，先 `tools/sanitize_har.py` 再 `npx --yes har-to-openapi`，`--include-domains` 只写业务域名。正式结论仍须当轮打真实接口，不能拿回放当通过。
 
 路径以本项目约定为准。找不到就写「未找到报告」，不要猜。
 

@@ -26,9 +26,20 @@ description: >-
 - 终端无 `Copy as cURL` 带 Cookie 的整段
 - 拍完全分辨率再搜 Cookie 名与值前缀，有则打黑条
 
-## HAR / 文本
+## HAR 转接口目录
 
-对 Cookie、Set-Cookie、Authorization 做替换为 `<REDACTED>` 后再附件。不要整份未 scrub 的 HAR 丢进聊天。
+不要整份未脱敏的 HAR 丢进聊天或仓库。仓库里没有 `sanitize_evidence.py`。用 `tools/sanitize_har.py`，标记与 `common.utils` 相同，是 `***`，不要再写成另一套。
+
+新需求第一次先走 UI。后面能走接口就走接口，改完仍要复核页面。录 HAR 可选，不强制。不要把现有页面脚本改成每次都录，也不要改成接口回放。
+
+工具是 har-to-openapi（MIT，https://github.com/jonluca/har-to-openapi）。用 npx 现取，不写进业务依赖。先确认本机 `node -v` 是 22.19 或更高。先脱敏，再转换。这个工具会把抓到的示例写进清单，未脱敏的令牌会进示例。它自带的 redact 不能代替仓库脱敏。`--include-domains` 只写业务域名，逗号分隔，精确到主机名，不带协议、路径或通配符。统计、CDN 和第三方域名不要放进去。正式测试结论仍须当轮打真实接口，不能拿 HAR 回放或生成的清单当通过。
+
+```bash
+python tools/sanitize_har.py 原始.har -o 脱敏.har
+npx --yes har-to-openapi 脱敏.har --include-domains 业务域名 --output openapi.yaml
+```
+
+清掉 Authorization、Cookie、Set-Cookie、token、session、password、api key，以及全部 Cookie 值（登录态）。上面说的非会话类分析 Cookie，名字可以留，值仍然换成 `***`。口令也换成 `***`，因为示例会进接口清单。这不把 HAR 当成账密本；测试账密仍按原约定记在账号本和文档里。保留请求方法、业务路径和非敏感字段形状。未脱敏的 HAR 不得进仓库（`.gitignore` 忽略 `*.har`）。可选录制：`context_kwargs(record_har_path="本次.har")`，不传则不录。
 
 ## 与项目约定
 

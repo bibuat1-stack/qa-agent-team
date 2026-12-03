@@ -24,6 +24,9 @@ browser = chromium.launch(**launch_kwargs())
 context = browser.new_context(**context_kwargs())
 # 页面简单或要省资源时才改小，只传一边时另一边仍是 1920 或 1200：
 # context = browser.new_context(**context_kwargs(width=1280, height=800))
+# 只在要整理接口目录时录 HAR。不传就不录，现有脚本不用改。
+# 关闭上下文后先脱敏，再转换。见仓库根 AGENTS.md「HAR 转接口目录」。
+# context = browser.new_context(**context_kwargs(record_har_path="reports/session.har"))
 ```
 
 有头窗口（用完自己关，不要结束别人的浏览器进程）：
@@ -41,7 +44,8 @@ QA_OWNER=号名 DISPLAY=:1 python3 /workspace/qa/bin/open_direct_headed.py --wid
 这些函数的参数和以前一样：
 
 - `launch_kwargs(headless=True, width=None, height=None)`：给 `chromium.launch`。默认无头，`proxy` 固定是 `None`。
-- `context_kwargs(width=None, height=None)`：给 `browser.new_context`。每次返回新字典。
+- `context_kwargs(width=None, height=None, record_har_path=None)`：给 `browser.new_context`。每次返回新字典。默认不录 HAR。传入的路径必须以小写 `.har` 结尾，录制模式是 `full`，正文 `embed`。
+- `persistent_context_kwargs` 同样接受可选的 `record_har_path`，默认不录。
 - `persistent_context_kwargs(headless=False, width=None, height=None)`：给 `chromium.launch_persistent_context`。默认有头，并用 `~/.config/chrome-direct`。
 - `viewport_for(width=None, height=None)`、`launch_args(width=None, height=None)`：要改窗口时传参。`launch_args()` 默认结果与 `LAUNCH_ARGS` 相同，但是一份新列表。
 - `command_uses_proxy(args)`：只有 `--proxy-server` 或 `--proxy-pac-url` 才算走代理。`--no-proxy-server` 是直连。不要再用「参数字符串里有没有 proxy」来判断，那会把直连误判成代理。

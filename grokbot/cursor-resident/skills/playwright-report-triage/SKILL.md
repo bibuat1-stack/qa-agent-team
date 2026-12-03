@@ -11,7 +11,7 @@ description: 读本项目 Playwright 报告、轨迹、截图或失败日志做�
 1. 本跑次 HTML 报告。
 2. 失败用例的轨迹包。
 3. 失败截图和错误上下文。
-4. 已有的接口摘要。外发前的摘要按 evidence-hygiene 处理。本机留痕可以留原文。
+4. 已有的接口摘要。外发前的摘要按 evidence-hygiene 处理。本机留痕可以留原文。未脱敏 HAR 不进仓库。清单转换见 automation-regression「HAR 转接口目录」：Node 22.19 或更高，先脱敏再 `npx --yes har-to-openapi`，`--include-domains` 只写业务域名。正式结论仍须当轮打真实接口，不能拿回放当通过。
 
 ## 步骤
 
