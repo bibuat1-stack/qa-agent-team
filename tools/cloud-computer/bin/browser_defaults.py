@@ -9,9 +9,12 @@
 
 用法：
     browser = chromium.launch(**launch_kwargs())          # 默认无头、直连
-    context = browser.new_context(**context_kwargs())     # 默认 1920x1200
+    context = browser.new_context(**context_kwargs())     # 默认 1920x1200，不录 HAR
     # 页面简单或要省资源：
     context = browser.new_context(**context_kwargs(width=1280, height=800))
+    # 只在要整理接口目录时才录。不传 record_har_path 就不会录，现有脚本保持原样。
+    # 关上下文后先跑 tools/sanitize_har.py，再交给 har-to-openapi。见仓库根 AGENTS.md。
+    context = browser.new_context(**context_kwargs(record_har_path="reports/session.har"))
     # 有头直连窗口（配置目录 ~/.config/chrome-direct）：
     context = chromium.launch_persistent_context(**persistent_context_kwargs())
 """
@@ -118,21 +121,53 @@ def launch_kwargs(*, headless: bool = True, width: Optional[int] = None, height:
     }
 
 
-def context_kwargs(*, width: Optional[int] = None, height: Optional[int] = None) -> dict:
-    """给 browser.new_context 用。每次返回新字典，默认视口 1920x1200。
+def _har_path(record_har_path: str | Path | None) -> str | None:
+    """不传、空字符串都不录。传入的路径必须是 .har，方便 gitignore 拦住抓包。"""
+    if record_har_path is None:
+        return None
+    text = str(record_har_path).strip()
+    if not text:
+        return None
+    if not text.endswith(".har"):
+        raise ValueError("record_har_path 必须以小写 .har 结尾，未脱敏抓包才能被 gitignore 拦住")
+    return text
+
+
+def context_kwargs(
+    *,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+    record_har_path: str | Path | None = None,
+) -> dict:
+    """给 browser.new_context 用。每次返回新字典，默认视口 1920x1200，默认不录 HAR。
 
     改 CONTEXT_KWARGS 不会影响之后的调用。要改这次的视口，传入 width、height。
+    只有要整理接口目录时才传 record_har_path。录的是 full + embed，请求和响应正文在同一份 HAR 里。
+    关闭上下文后再脱敏。不要把现有脚本改成每次都录。
     """
-    return {**_CONTEXT_BASE, "viewport": viewport_for(width, height)}
+    kwargs = {**_CONTEXT_BASE, "viewport": viewport_for(width, height)}
+    har_path = _har_path(record_har_path)
+    if har_path is not None:
+        kwargs["record_har_path"] = har_path
+        kwargs["record_har_mode"] = "full"
+        kwargs["record_har_content"] = "embed"
+    return kwargs
 
 
-def persistent_context_kwargs(*, headless: bool = False, width: Optional[int] = None, height: Optional[int] = None) -> dict:
+def persistent_context_kwargs(
+    *,
+    headless: bool = False,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+    record_har_path: str | Path | None = None,
+) -> dict:
     """给 chromium.launch_persistent_context 用，只用于有头直连窗口。
 
     默认有头，配置目录是 PROFILE_DIR（默认 ~/.config/chrome-direct）。
     headless 参数仍可传入，无头回归不要改走这个函数。
+    record_har_path 默认不传，不录 HAR。
     """
-    kwargs = context_kwargs(width=width, height=height)
+    kwargs = context_kwargs(width=width, height=height, record_har_path=record_har_path)
     kwargs.update(
         user_data_dir=str(ensure_profile()),
         headless=headless,

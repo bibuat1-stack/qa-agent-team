@@ -26,3 +26,7 @@ allure-report/
 test-results/
 playwright-report/
 blob-report/
+
+# 抓包。HAR 含登录态。未脱敏文件不得进仓库；脱敏后仍用 .har，一并忽略。
+*.har
+*.har.tmp

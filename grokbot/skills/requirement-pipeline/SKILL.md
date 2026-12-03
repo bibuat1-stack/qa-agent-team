@@ -144,7 +144,7 @@ description: >-
 
 只同步去密后的清单，以及当次结论包（当次要留的结论、去密截图、去密接口响应）。密码、验证码、token、Cookie 不同步。留痕不写进账号库，不贴进知识库正文。留痕包里只写账号别名或用途。
 
-整包带大量原图或 HAR 的，默认同步时不上传，只登记位置。同步过程不下载。去密按 [evidence-hygiene](sand-workflow:evidence-hygiene) 做。去不掉的标「不可外发」，不上传。
+整包带大量原图或 HAR 的，默认同步时不上传，只登记位置。同步过程不下载。HAR 去密用 `tools/sanitize_har.py`，未脱敏文件不进 Git。Node 22.19 或更高，先脱敏再转换，`--include-domains` 只写业务域名。回放不能当通过。去密按 [evidence-hygiene](sand-workflow:evidence-hygiene) 做。去不掉的标「不可外发」，不上传。
 
 产品说明、规格、操作手册、页面说明、HTML 手册全文进「QA项目资料」并进共享快照；测试留痕（截图、HAR、跑次日志）大包仍只登记位置，不进快照。
 

@@ -92,3 +92,18 @@ description: >-
 2. 路径稳定、会重复跑的，整理成 Playwright 或接口脚本放本项目目录，读回验证后原始留痕可删。出问题或有缺陷候选的先保留，问题关闭后再按清理条件处理。一次性探路、无复用价值的超过 7 天可删。
 3. 删除条件满足任一即可：超过 7 天且无未关闭缺陷、无待复验，或已转成脚本并读回通过。截图、HAR、trace、assets 缓存等中间产物一并按此删。缺陷关闭当天，该缺陷目录里没进报告的中间截图可以先删。删前在测试日志记一句「已清理 X 条，原因」。
 4. 自动化踩坑经验交自动化踩坑知识库。测试账密可以写。验证码、token、密钥类仍不写。
+
+## HAR 转接口目录
+
+新需求第一次先走 UI。后面能走接口就走接口，改完仍要复核页面。录 HAR 只为整理接口清单，可选，不强制。不要把现有页面脚本改成每次都录，也不要改成接口回放，业务断言照旧。
+
+本机留痕可以留原始 HAR。正式测试结论仍须当轮打真实接口，不能拿 HAR 回放或生成的清单当通过。旧 HAR 不能充当这次已经测过。
+
+工具是 har-to-openapi（MIT，https://github.com/jonluca/har-to-openapi）。用 npx 现取，不写进业务依赖。先确认本机 `node -v` 是 22.19 或更高。先脱敏，再转换。这个工具会把抓到的示例写进清单，未脱敏的令牌会进示例。它自带的 redact 不能代替仓库脱敏。`--include-domains` 只写业务域名，逗号分隔，精确到主机名，不带协议、路径或通配符。统计、CDN 和第三方域名不要放进去。
+
+```bash
+python tools/sanitize_har.py 原始.har -o 脱敏.har
+npx --yes har-to-openapi 脱敏.har --include-domains 业务域名 --output openapi.yaml
+```
+
+脱敏脚本是 `tools/sanitize_har.py`。仓库里没有 `sanitize_evidence.py`。规则与 `common.utils` 相同，敏感值换成 `***`。清掉 Authorization、Cookie、Set-Cookie、token、session、password、api key，以及全部 Cookie 值（登录态）。保留请求方法、业务路径和非敏感字段形状。未脱敏的 HAR 不得进仓库（`.gitignore` 忽略 `*.har`）。可选录制：`context_kwargs(record_har_path="本次.har")`，不传则不录。

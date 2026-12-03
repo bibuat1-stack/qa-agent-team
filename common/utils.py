@@ -16,6 +16,11 @@ from config.settings import settings
 
 MASK = "***"
 _SENSITIVE_KEY = re.compile(r"authorization|cookie|password|passwd|pwd|secret|token|api[-_]?key|session", re.I)
+
+
+def is_sensitive_key(key: str) -> bool:
+    """键名是否属于日志脱敏那一组：授权、Cookie、口令、token、session、api key。"""
+    return bool(_SENSITIVE_KEY.search(key))
 _AUTH_SCHEME = re.compile(r"\b(bearer|basic)\s+[\w.~+/=-]+", re.I)
 _JWT = re.compile(r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}")
 # 键名命中敏感词时只替换值。(?<![\w-]) 让匹配只从单词开头尝试，避免长文本上的回溯。

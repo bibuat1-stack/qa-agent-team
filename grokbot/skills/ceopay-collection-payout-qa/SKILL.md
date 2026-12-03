@@ -138,7 +138,7 @@ trade_type + order_no + dispute_type 相同只保留一条。来源 KP-59 (（�
   - KP-73 客服配置明文显示 TG bot token (（知识库页，仓库不放链接）)
   - KP-74 代理列表明文谷歌密钥且接口返回 password/secretKey (（知识库页，仓库不放链接）)
   - 缺陷「商户 API Secret 等明文敏感」(（知识库页，仓库不放链接）)
-- 抓包或 HAR 外发前按 evidence-hygiene 技能脱敏。
+- 抓包或 HAR 外发、转接口目录前，用 `python tools/sanitize_har.py` 脱敏。未脱敏 HAR 不进仓库。Node 22.19 或更高，先脱敏再 `npx --yes har-to-openapi`，`--include-domains` 只写业务域名。正式结论仍须当轮打真实接口，不能拿回放当通过。规则见 evidence-hygiene。
 - 测试日志按库内五段写：做了什么、发现、知识变更、没做完、下一步。
 - 测完清理现场，测试造的单在日志里列单号。
 

@@ -30,7 +30,7 @@
 
 1. 接手：按 `HANDOFF.md` 克隆、导技能、按花名册建角色，并重新授权连接器。
 2. 业务任务：先查本项目 Notion 知识库。
-3. 写/改自动化：遵守仓库根 `AGENTS.md` 与 `.cursor/skills/`。
+3. 写/改自动化：遵守仓库根 `AGENTS.md` 与 `.cursor/skills/`。页面抓包要整理成接口目录时，按 `AGENTS.md`「HAR 转接口目录」：Node 22.19 或更高，先 `tools/sanitize_har.py` 再 `npx --yes har-to-openapi`，`--include-domains` 只写业务域名。正式结论仍须当轮打真实接口。
 4. 思考、方案、代码草稿：走该机器人自己的工作台对话。查、写打开`工作台-<当前账号>`。文件里已有的账号名只是例子。谷歌表和 `workbench-map.md` 谁是正本，见 [`BACKUP.md`](BACKUP.md)，这里不另改认。谷歌硬盘只保存全量压缩包；日常先同步到 Git，再备份压缩包到硬盘。
 5. 共享框架要开 PR：在 **qa-agent-team** 仓库下开 Cloud Agent（不要 No Repo），走 `tools/ask_cursor.py`。工作台不替代这条升级。
 6. 同步技能：改完 Grok 技能后，把对应 `SKILL.md` 更新进本目录并开 PR。技能备份 PR 仍按仓库原规则：只含 `grokbot/skills/`，以及为这次备份同步的本 README 或 `AGENTS.md` 里对应说明时，CI 通过后由 Cloud Agent 自行合并进 main。含 `HANDOFF.md`、花名册或其他目录的规范包，请用户手动合并。
